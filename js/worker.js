@@ -1,0 +1,3 @@
+// Grows a planet away from the page, so that the picture keeps moving.
+importScripts('core.js', 'planet.js');
+onmessage = e => { try { const pl = W.makePlanet(e.data.word, m => { if (m.t === 'snap') { const h = Float32Array.from(m.h); postMessage({ t: 'snap', i: m.i, h }, [h.buffer]); } else postMessage(m); }); const s = q => ({ L: q.L, N: q.N, pos: q.pos, tri: q.tri, nb: q.nb }); postMessage({ t: 'planet', pl: { P: pl.P, S: s(pl.S), S7: s(pl.S7), h7: pl.h7, t7: pl.t7, m7: pl.m7, flow7: pl.flow7, riv: pl.riv, h: pl.h, temp: pl.temp, moist: pl.moist, lat: pl.lat, river: pl.river, land: pl.land, mass: pl.mass, massN: pl.massN } }); } catch (x) { postMessage({ t: 'error', m: String(x && x.stack || x) }); } };

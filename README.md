@@ -1,0 +1,58 @@
+# Oneworld
+
+A turn-based strategy game for 2 to 6 phones. One person types a word, and a whole planet grows from it. Everyone founds a realm from their own name and four questions, then trades, schemes and fights for the planet.
+
+Play: https://wattcm-rgb.github.io/Oneworld/
+
+## How a game goes
+
+1. **Make a game.** Type the name of your party, family or house. The same word always grows the same planet.
+2. **Send the link** to everyone else. Each person founds a realm and picks a PIN, so they can carry on from another phone.
+3. **Every turn is secret and simultaneous.** You buy troops and give up to three orders: march, build a town, a fort or a wonder. Seal them. When everybody has sealed, or time runs out, all the orders happen at once and every phone plays the same replay.
+4. **Points are scored after turns 4, 8 and 12.** Most points wins. Holding half the planet for two turns running wins at once.
+
+There are no dice. The bigger force wins, and a tie goes to the defender.
+
+| Way to play | Length |
+| --- | --- |
+| One sitting | Two hours at the very most. A turn closes when everybody has sealed, or after 10 minutes. |
+| Three days | Four bells a day: 10:00, 14:00, 18:00 and 21:00. |
+| Practice | You against three computer realms, on one phone. |
+
+With two or three people, two computer realms join in. The rules are also in the game, under Rules.
+
+## Changing things
+
+There is no build step. Edit a file, push, and GitHub Pages serves it.
+
+| File | What it holds |
+| --- | --- |
+| `js/rules.js` | Every rule and every number, and the computer players |
+| `js/realm.js` | The four questions, realm names, histories |
+| `js/replay.js` | The words used in the replay |
+| `js/app.js` | All the screens |
+| `js/planet.js`, `js/map.js` | Growing the planet and cutting it into regions |
+| `js/globe.js`, `js/scene.js` | Drawing the planet and the capitals |
+| `js/net.js`, `js/config.js` | Firebase |
+
+**Do not change `rules.js`, `core.js`, `planet.js` or `map.js` while a game is being played.** Phones on the old and new versions would disagree.
+
+## Firebase
+
+Games are stored in the Realtime Database under `games/oneworld-CODE`. The project is shared with the Traitors game, which uses its own space and is never read or written from here. The key in `js/config.js` only names the project and is meant to be public.
+
+There are no accounts. Anyone with a game's link could, with effort, read or alter that game. Sealed orders are scrambled so that nobody sees them by accident, but a determined programmer could open them. It is a family game: do not store anything private in it.
+
+## Tests
+
+```
+node test/rules.js        # the rules
+node test/sim.js 200      # balance: computer realms play each other
+python3 test/engines.py   # Chrome, Firefox and Safari engines grow the same planet
+python3 test/solo.py      # a practice game from start to finish
+python3 test/multi.py     # four phones, through the real Firebase
+python3 test/six.py       # six phones and a latecomer
+python3 test/mixed.py     # a three-day game on Chrome and Safari engines
+```
+
+The Python tests need Playwright. Those that use Firebase delete their game afterwards.

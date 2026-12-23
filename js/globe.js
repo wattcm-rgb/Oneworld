@@ -81,7 +81,7 @@ const VS_L = HEAD + `layout(location=0)in vec4 p;uniform vec3 eye;uniform mat3 c
 void main(){vec3 q=p.xyz*1.001;vec3 r=transpose(cam)*(q-eye);float vis=dot(normalize(p.xyz),normalize(eye-q));gl_Position=vec4((r.xy/tanf-off*(-r.z))/asp,0.,-r.z);v=smoothstep(.0,.25,vis)*smoothstep(.06,-.16,dot(p.xyz,sun));gl_PointSize=v>0.?px*(.4+p.w)*clamp(2.2/(-r.z),.4,3.):0.;}`;
 const FS_L = HEAD + `in float v;uniform vec3 lamp;uniform float light;out vec4 o;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);if(r>1.)discard;float g=exp(-r*9.)*1.+exp(-r*2.6)*.16*(1.-r);o=vec4(lamp*g*v*light,0.);}`;
 
-W.PAL = ['#d43d33', '#2f7de0', '#efb91f', '#9350d6', '#12a896', '#f07fb5', '#4aa3a0', '#b84f7d', '#8fae46', '#5a68b0', '#c98f6a', '#6fb3d2', '#a83e58', '#7d8f3a', '#cf6fa0', '#3d8a78', '#e0bf5a', '#7f6bc4', '#b5713a', '#58a45a', '#d65f5f', '#4a7a96', '#a6965a', '#9a4f8f', '#e08e8e', '#6a9c96'];
+W.PAL = ['#d43d33', '#2f7de0', '#efb91f', '#9350d6', '#12a896', '#f07fb5', '#f07c1c', '#a9dc2c', '#7a4a30', '#5a68b0', '#c98f6a', '#6fb3d2', '#a83e58', '#7d8f3a', '#cf6fa0', '#3d8a78', '#e0bf5a', '#7f6bc4', '#b5713a', '#58a45a', '#d65f5f', '#4a7a96', '#a6965a', '#9a4f8f', '#e08e8e', '#6a9c96'];
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 W.hsl = (h, s, l) => { h = ((h % 360) + 360) % 360; const f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return [f(0), f(8), f(4)]; };
 

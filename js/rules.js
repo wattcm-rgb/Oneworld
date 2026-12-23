@@ -3,7 +3,7 @@
 (function (root) {
 const W = root.W, G = 0, ST = 1, AU = 2;
 const R = W.RULES = {
-  turns: 12, days: [4, 8, 12], orders: 3, muster: 6, start: [4, 1, 1], capital: 5,
+  seats: 9, turns: 12, days: [4, 8, 12], orders: 3, muster: 6, start: [4, 1, 1], capital: 5,
   cost: { town: [1, 1, 1], fort: [0, 2, 0], wonder: [1, 2, 2] }, stages: 3,
   luck: 2, high: 1, landing: 1, wall: 3, fort: 2, pts: { region: 1, town: 1, capital: 1, wonder: 4 }, attackers: 2, exile: 5, bank: 3
 };

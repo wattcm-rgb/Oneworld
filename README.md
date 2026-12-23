@@ -1,6 +1,6 @@
 # Oneworld
 
-A turn-based strategy game for 2 to 6 phones. One person types a word, and a whole planet grows from it. Everyone founds a realm from their own name and four questions, then trades, schemes and fights for the planet.
+A turn-based strategy game for 2 to 9 phones. One person types a word, and a whole planet grows from it. Everyone founds a realm from their own name and four questions, then trades, schemes and fights for the planet.
 
 Play: https://wattcm-rgb.github.io/Oneworld/
 
@@ -53,7 +53,7 @@ node test/sim.js 200      # balance: computer realms play each other
 python3 test/engines.py   # Chrome, Firefox and Safari engines grow the same planet
 python3 test/solo.py      # a practice game from start to finish
 python3 test/multi.py     # four phones, through the real Firebase
-python3 test/six.py       # six phones and a latecomer
+python3 test/six.py 9     # nine phones and a latecomer (any number from 2)
 python3 test/mixed.py     # a three-day game on Chrome and Safari engines
 ```
 

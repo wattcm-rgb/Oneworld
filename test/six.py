@@ -29,7 +29,7 @@ with sync_playwright() as p:
             for g in P:until(g,f"A.S.t=={t+1}",25,'resolve')
             assert len({g.evaluate("JSON.stringify(A.S)") for g in P})==1
         # the host hands an absent player to the computer, and she takes it back
-        P[0].evaluate("A.act.takeover('4')");until(P[4],"A.S.bot[4]==1",10);P[4].evaluate("A.act.giveback('4')");until(P[0],"A.S.bot[4]==0",10);print('hand over and back ok')
+        if K>4:P[0].evaluate("A.act.takeover('4')");until(P[4],"A.S.bot[4]==1",10);P[4].evaluate("A.act.giveback('4')");until(P[0],"A.S.bot[4]==0",10);print('hand over and back ok')
         g=P[0]
         for _ in range(50):
             if not g.evaluate("!!A.rep"):break

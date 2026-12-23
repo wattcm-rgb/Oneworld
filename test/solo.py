@@ -5,7 +5,7 @@ with sync_playwright() as p:
     for _ in range(200):
         g.wait_for_timeout(250)
         if g.evaluate("A.scr=='play'&&!!A.S"):break
-    shot(g,'s5',40)
+    g.wait_for_timeout(400);g.evaluate("A.act.shut()");shot(g,'s5',40)
     J="()=>A.S.own.findIndex((o,r)=>o===A.me)"
     r=g.evaluate(J);g.evaluate('r=>A.choose(r)',r);shot(g,'s6',30)
     g.click('[data-a=muster]');g.click('[data-a=domarch]');shot(g,'s7',30);g.click('.chip >> nth=0');shot(g,'s8',30);g.click('[data-a=march]');shot(g,'s9',30)

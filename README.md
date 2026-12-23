@@ -30,7 +30,9 @@ There is no build step. Edit a file, push, and GitHub Pages serves it.
 | File | What it holds |
 | --- | --- |
 | `js/rules.js` | Every rule and every number, and the computer players |
-| `js/realm.js` | The four questions, realm names, histories |
+| `js/questions.js` | The hundred questions. Everybody gets four, one from each group |
+| `js/realm.js` | Realm names, histories |
+| `js/hints.js` | The hints, which players can switch off |
 | `js/replay.js` | The words used in the replay |
 | `js/app.js` | All the screens |
 | `js/planet.js`, `js/map.js` | Growing the planet and cutting it into regions |
@@ -49,6 +51,7 @@ There are no accounts. Anyone with a game's link could, with effort, read or alt
 
 ```
 node test/rules.js        # the rules
+node test/questions.js    # the questions and histories
 node test/sim.js 200      # balance: computer realms play each other
 python3 test/engines.py   # Chrome, Firefox and Safari engines grow the same planet
 python3 test/solo.py      # a practice game from start to finish

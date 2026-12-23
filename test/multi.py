@@ -27,7 +27,7 @@ with sync_playwright() as p:
             if i==1:shot(g,'m1',4)
             g.click('[data-a=lobby]')
         until(P[0],"document.querySelectorAll('.who').length==4",15,'lobby');shot(P[0],'m2',4);P[0].click('[data-a=start]')
-        for g in P:until(g,"A.scr=='play'&&!!A.S",60,'start')
+        for g in P:until(g,"A.scr=='play'&&!!A.S",60,'start');g.wait_for_timeout(400);g.evaluate('A.act.shut()')
         print('started',[g.evaluate("[A.me,A.map.key,W.planetKey(A.pl)]") for g in P])
         # a trade between two people
         g=P[1];g.click('[data-a=trade]');g.click('#body [data-a=trp][data-v="2"]');g.click('[data-v="g:0:1"]');g.click('[data-v="r:2:1"]');g.click('[data-a=offer]');until(P[2],"document.querySelector('#nav i')!==null",10,'offer badge');P[2].click('#nav [data-a=trade]');P[2].wait_for_timeout(400);P[2].screenshot(path='/tmp/m3.png');before=P[2].evaluate("A.S.goods.map(x=>x.join()).join(' ')");P[2].click('[data-a=yes]');until(P[1],"(A.J.deals||[]).length==1",10,'deal');print('trade',before,'->',P[1].evaluate("A.S.goods.map(x=>x.join()).join(' ')"))

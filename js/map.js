@@ -57,6 +57,6 @@ W.makeMap = function (pl, realms, per = 6) {
   return { reg, regs, R, lanes, homes, cands: cands.map(c => c.h), dist, key: key.toString(36), score: Math.round(best.v) };
 };
 // Plays quick computer games from one set of starting places and says how uneven it is.
-W.tryHomes = function (map, k, games = 14) { const P = map.homes.length, pt = map.homes.map(() => 0); for (let g = 0; g < games; g++) { let S = W.newState(map, map.homes.map(() => 9), map.homes.map(() => 1)); while (!S.over) S = W.resolve(map, S, map.homes.map((x, p) => W.bot(map, S, p, W.hash(k + '|' + g + '|' + S.t + '|' + p)))).S; S.pts.forEach((v, p) => { pt[p] += v; }); } const m = pt.reduce((a, b) => a + b, 0) / P; return Math.max(...pt.map(x => Math.abs(x - m))) / m; };
+W.tryHomes = function (map, k, games = 14) { const P = map.homes.length, pt = map.homes.map(() => 0); for (let g = 0; g < games; g++) { let S = W.newState(map, map.homes.map(() => 6), map.homes.map(() => 1)); while (!S.over) S = W.resolve(map, S, map.homes.map((x, p) => W.bot(map, S, p, W.hash(k + '|' + g + '|' + S.t + '|' + p)))).S; S.pts.forEach((v, p) => { pt[p] += v; }); } const m = pt.reduce((a, b) => a + b, 0) / P; return Math.max(...pt.map(x => Math.abs(x - m))) / m; };
 W.fairHomes = function (map, games = 14) { let best = null; map.cands.forEach((h, k) => { map.homes = h; const v = W.tryHomes(map, k, games); if (!best || v < best.v) best = { v, h }; }); map.homes = new W.Rng(map.regs[0].c + 77).shuf(best.h); map.fair = best.v; return map.homes; };
 })(typeof self !== 'undefined' ? self : globalThis);

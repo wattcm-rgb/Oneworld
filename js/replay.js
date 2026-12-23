@@ -11,6 +11,7 @@ W.battleText = (e, N, L) => { // N(p) realm name, L(r) region name. One headline
   if (D && won && a.s <= e.ds) return [h, 'Against the odds!'];
   if (D && !won && a.s > e.ds) return [h, a.wet ? 'Storm at sea!' : e.high ? 'They held the ridge!' : 'Against the odds!'];
   if (D && !won && a.s + (a.l || 0) === e.ds + (e.dl || 0)) return [h, 'A tie goes to the defender.'];
+  if (won && D && a.x > 0) return [h, `${W.TYPES[a.ty].n} +${a.x}`];
   return [h, '']; };
 W.steps = function (last, S, map, N, L, me) {
   const log = last.log, B = k => log.filter(e => e.k === k), out = [], add = o => out.push(o), T = last.prev.t, prev = last.prev;

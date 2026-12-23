@@ -1,13 +1,14 @@
 // The rules, checked one at a time on a tiny made-up map.
 for (const f of ['core', 'map', 'rules']) require('../js/' + f + '.js');
 const assert = require('assert'); let n = 0; const ok = (name, f) => { try { f(); n++; } catch (e) { console.log('FAIL', name, e.message); process.exitCode = 1; } };
+W.RULES.luck = 0; // fortune is switched off here and tested further down
 // a ring of 12 regions: 0-1-2-...-11-0, with a wide sea crossing 0~6
 const map = { R: 12, homes: [0, 3, 6, 9], regs: [...Array(12)].map((_, i) => ({ id: i, c: i, good: i % 3, wild: 1, adj: [(i + 1) % 12, (i + 11) % 12], sea: [], far: i === 0 ? [6] : i === 6 ? [0] : [] })) }; map.dist = map.regs.map((a, i) => map.regs.map((b, j) => Math.min(Math.abs(i - j), 12 - Math.abs(i - j))));
 const mk = (ty = [1, 1, 1, 1]) => W.newState(map, ty, [0, 0, 0, 0]), go = (S, o) => W.resolve(map, S, [0, 1, 2, 3].map(p => o[p] || { o: [] })), m = (a, b, n) => ({ k: 'm', a, b, n });
 ok('settle empty land costs its wild strength', () => { const { S } = go(mk(), { 0: { o: [m(0, 1, 3)] } }); assert.equal(S.own[1], 0); assert.equal(S.tr[1], 2); assert.equal(S.tr[0], 2); });
 ok('one troop cannot settle', () => { const { S } = go(mk(), { 0: { o: [m(0, 1, 1)] } }); assert.equal(S.own[1], -1); });
 ok('pioneers lose one fewer', () => { const { S } = go(mk([5, 1, 1, 1]), { 0: { o: [m(0, 1, 3)] } }); assert.equal(S.tr[1], 3); });
-ok('ties go to the defender', () => { const s = mk(); s.own[1] = 1; s.tr[1] = 3; const { S } = go(s, { 0: { o: [m(0, 1, 3)] } }); assert.equal(S.own[1], 1); assert.equal(S.tr[1], 0); });
+ok('ties go to the defender', () => { const s = mk(); s.own[1] = 1; s.tr[1] = 3; const { S } = go(s, { 0: { o: [m(0, 1, 3)] } }); assert.equal(S.own[1], 1); assert.equal(S.tr[1], 1); });
 ok('a fort adds two', () => { const s = mk(); s.own[1] = 1; s.tr[1] = 2; s.b[1] = 2; const { S } = go(s, { 0: { o: [m(0, 1, 4)] } }); assert.equal(S.own[1], 1); assert.equal(S.b[1], 2); });
 ok('taking a fort knocks it down', () => { const s = mk(); s.own[1] = 1; s.tr[1] = 2; s.b[1] = 2; const { S } = go(s, { 0: { o: [m(0, 1, 5)] } }); assert.equal(S.own[1], 0); assert.equal(S.b[1], 0); assert.equal(S.tr[1], 1); });
 ok('warriors win a tie against a realm', () => { const s = mk([0, 1, 1, 1]); s.own[1] = 1; s.tr[1] = 3; const { S } = go(s, { 0: { o: [m(0, 1, 3)] } }); assert.equal(S.own[1], 0); assert.equal(S.tr[1], 1); });
@@ -25,6 +26,16 @@ ok('half the land for two turns wins', () => { let s = mk(); s.own = s.own.map((
 ok('a missed turn musters and holds', () => { const r = W.resolve(map, mk(), [undefined, { o: [] }, { o: [] }, { o: [] }]); assert.equal(r.S.tr[0], 9); assert.equal(r.S.miss[0], 1); });
 ok('thinkers finish a wonder in two', () => { const s = mk([2, 1, 1, 1]); s.goods[0] = [9, 9, 9]; let r = go(s, { 0: { o: [{ k: 'wonder', r: 0 }] } }); r = go(r.S, { 0: { o: [{ k: 'wonder', r: 0 }] } }); assert(r.S.b[0] & 4); });
 ok('same orders, same result', () => { const s = mk([0, 5, 2, 3]), o = [0, 1, 2, 3].map(p => W.bot(map, s, p, 99 + p)); assert.deepEqual(W.resolve(map, s, o), W.resolve(map, s, o)); });
+const hill = f => { map.regs[1].high = 1; try { f(); } finally { map.regs[1].high = 0; } }, at = (s, a, n, f) => { const { S, log } = go(s, { 0: { o: [m(a, 1, n)] } }); f(S, log.find(e => e.k === 'battle')); };
+const held = (tr, ty, b = 0) => { const s = mk(ty); s.own[1] = 1; s.tr[1] = tr; s.b[1] = b; s.tr[0] = 9; return s; }, isle = f => { map.regs[0].adj = [11]; map.regs[0].sea = [1]; try { f(); } finally { map.regs[0].adj = [1, 11]; map.regs[0].sea = []; } };
+ok('high ground adds one', () => hill(() => { at(held(3), 0, 4, S => assert.equal(S.own[1], 1)); at(held(3), 0, 5, S => { assert.equal(S.own[1], 0); assert.equal(S.tr[1], 1); }); }));
+ok('nobody on the hill, no help from the hill', () => hill(() => at(held(0), 0, 1, S => assert.equal(S.own[1], 0))));
+ok('a landing is one weaker and costs one more', () => { at(held(3), 0, 5, S => assert.equal(S.tr[1], 2)); isle(() => { at(held(3), 0, 5, S => assert.equal(S.tr[1], 1)); at(held(3), 0, 4, S => assert.equal(S.own[1], 1)); }); });
+ok('seafarers land dry', () => isle(() => at(held(3, [4, 1, 1, 1]), 0, 5, S => assert.equal(S.tr[1], 2))));
+ok('defences never add more than three', () => hill(() => isle(() => { at(held(3, [1, 1, 1, 1], 2), 0, 6, S => assert.equal(S.own[1], 1)); at(held(3, [1, 1, 1, 1], 2), 0, 7, S => assert.equal(S.own[1], 0)); })));
+W.RULES.luck = 2;
+ok('the odds are what the players are told', () => { assert.deepEqual([-2, -1, 0, 1, 2, 3].map(x => Math.round(W.chance(5 + x, 5, 5) * 100)), [0, 11, 33, 67, 89, 100]); for (const x of [-2, -1, 0, 1, 2, 3]) { let w = 0; const N = 9000; for (let i = 0; i < N; i++) { const s = held(5); s.goods[2] = [i, 0, 0]; if (go(s, { 0: { o: [m(0, 1, 5 + x)] } }).S.own[1] === 0) w++; } assert(Math.abs(w / N - W.chance(5 + x, 5, 5)) < .02, x + ': ' + w / N); } });
+ok('settling empty land never needs luck', () => { for (let i = 0; i < 200; i++) { const s = mk(); s.goods[2] = [i, 0, 0]; const { S } = go(s, { 0: { o: [m(0, 1, 2), m(0, 11, 1)] } }); assert.equal(S.own[1], 0); assert.equal(S.own[11], -1); } });
 // nonsense from a broken or cheating phone must never break a game
 const r = new W.Rng(5); ok('rubbish orders are harmless', () => { let s = mk([0, 5, 2, 3]); for (let i = 0; i < 4000; i++) { if (s.over) s = mk([0, 5, 2, 3]); const x = () => r.pick([-1, 0, 1, 5, 11, 12, 99, 1.5, NaN, undefined, null, 'a']); const o = [0, 1, 2, 3].map(() => r.p(.1) ? undefined : { mu: r.p(.5) ? [x(), x()] : null, sw: [[x(), x(), x()]], o: [...Array(r.i(6))].map(() => ({ k: r.pick(['m', 'town', 'fort', 'wonder', 'zz']), a: x(), b: x(), r: x(), n: x() })) }); s = W.resolve(map, s, o).S; assert(s.tr.every(t => Number.isInteger(t) && t >= 0) && s.goods.every(g => g.every(q => Number.isInteger(q) && q >= 0)) && s.own.every(o => o >= -1 && o < 4)); } });
 console.log(n, 'rules checked');

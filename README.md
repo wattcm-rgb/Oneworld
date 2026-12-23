@@ -11,7 +11,7 @@ Play: https://wattcm-rgb.github.io/Oneworld/
 3. **Every turn is secret and simultaneous.** You buy troops and give up to three orders: march, build a town, a fort or a wonder. Seal them. When everybody has sealed, or time runs out, all the orders happen at once and every phone plays the same replay.
 4. **Points are scored after turns 4, 8 and 12.** Most points wins. Holding half the planet for two turns running wins at once.
 
-There are no dice. The bigger force wins, and a tie goes to the defender.
+The bigger force usually wins, but each side draws a fortune of 0, 1 or 2, so there are upsets. High ground helps the defender, and landing from the sea weakens the attacker. A tie goes to the defender.
 
 | Way to play | Length |
 | --- | --- |
@@ -22,6 +22,8 @@ There are no dice. The bigger force wins, and a tie goes to the defender.
 With two or three people, two computer realms join in. The rules are also in the game, under Rules.
 
 ## Changing things
+
+After changing a script or the stylesheet, raise the `?v=` number in `index.html`, so that phones fetch the new one.
 
 There is no build step. Edit a file, push, and GitHub Pages serves it.
 

@@ -1,20 +1,21 @@
-// The rules of the game. Whole numbers only, no dice, no clock: the same orders always give the same result.
+// The rules of the game. Whole numbers only, no clock. Fortune is drawn from everybody's sealed orders together,
+// so nobody can know it beforehand, and the same orders always give the same result.
 (function (root) {
 const W = root.W, G = 0, ST = 1, AU = 2;
 const R = W.RULES = {
   turns: 12, days: [4, 8, 12], orders: 3, muster: 6, start: [4, 1, 1], capital: 5,
   cost: { town: [1, 1, 1], fort: [0, 2, 0], wonder: [1, 2, 2] }, stages: 3,
-  fort: 2, pts: { region: 1, town: 1, capital: 1, wonder: 4 }, attackers: 2, exile: 5, bank: 3
+  luck: 2, high: 1, landing: 1, wall: 3, fort: 2, pts: { region: 1, town: 1, capital: 1, wonder: 4 }, attackers: 2, exile: 5, bank: 3
 };
 W.TYPES = [
-  { id: 0, k: 'warrior', n: 'Warriors', s: 'Warrior', p: 'When you attack another realm, you fight as if you had 1 extra troop.' },
+  { id: 0, k: 'warrior', n: 'Warriors', s: 'Warrior', p: 'When you attack another realm, you fight as if you had 1 extra troop. You start with 1 more troop.' },
   { id: 1, k: 'farmer', n: 'Farmers', s: 'Farmer', p: 'You harvest 1 extra grain every turn.' },
-  { id: 2, k: 'thinker', n: 'Thinkers', s: 'Thinker', p: 'Your towns need no gold. A wonder takes you 2 stages, not 3, and each stage is 1 cheaper in every good.' },
-  { id: 3, k: 'trader', n: 'Traders', s: 'Trader', p: 'You get 1 free good each turn, whichever you have least of. The market swaps 2 for 1 for you, not 3 for 1.' },
-  { id: 4, k: 'seafarer', n: 'Seafarers', s: 'Seafarer', p: 'Your troops can cross wide seas that nobody else can.' },
+  { id: 2, k: 'thinker', n: 'Thinkers', s: 'Thinker', p: 'Your towns need no gold. A wonder takes you 2 stages, not 3, and each stage is 1 cheaper in every good. You start with 1 more grain.' },
+  { id: 3, k: 'trader', n: 'Traders', s: 'Trader', p: 'You get 1 free good each turn, whichever you have least of. The market swaps 2 for 1 for you, not 3 for 1. You start with 1 more grain.' },
+  { id: 4, k: 'seafarer', n: 'Seafarers', s: 'Seafarer', p: 'You can cross wide seas that nobody else can, and landing from the sea never weakens you.' },
   { id: 5, k: 'pioneer', n: 'Pioneers', s: 'Pioneer', p: 'When you settle empty land you lose 1 fewer troop, so weak land costs you nobody.' }
 ];
-R.warrior = 1; R.sea = 0; R.bonus = { 1: [1, 0, 0], 3: [0, 0, 0] }; R.think = 2; R.pio = 1; R.caravan = 1; R.thinkG = 1; R.seaStart = 0; if (typeof process !== 'undefined' && process.env && process.env.RULES) Object.assign(R, JSON.parse(process.env.RULES));
+R.warrior = 1; R.troops = [1, 0, 0, 0, 0, 0]; R.extra = { 2: [1, 0, 0], 3: [1, 0, 0] }; R.dry = 1; R.bonus = { 1: [1, 0, 0], 3: [0, 0, 0] }; R.think = 2; R.pio = 1; R.caravan = 1; R.thinkG = 1; R.seaStart = 0; if (typeof process !== 'undefined' && process.env && process.env.RULES) Object.assign(R, JSON.parse(process.env.RULES));
 W.cost = (type, what) => { const c = R.cost[what].slice(); if (type === 2) { if (what === 'town') c[AU] = 0; if (what === 'wonder') { c[ST]--; c[AU]--; c[G] -= R.thinkG || 0; } } return c; };
 W.canPay = (g, c) => g[0] >= c[0] && g[1] >= c[1] && g[2] >= c[2];
 const pay = (g, c, k = -1) => { for (let i = 0; i < 3; i++) g[i] += c[i] * k; };
@@ -25,16 +26,20 @@ W.income = (map, S, p) => { const g = [0, 0, 0]; for (let r = 0; r < map.R; r++)
 W.worth = (map, S, p) => { let v = 0; for (let r = 0; r < map.R; r++) if (S.own[r] === p) v += R.pts.region + (S.b[r] & 1 ? R.pts.town : 0) + (S.cap[r] >= 0 ? R.pts.capital : 0) + (S.b[r] & 4 ? R.pts.wonder : 0); return v; };
 W.count = (S, p) => S.own.reduce((n, o) => n + (o === p ? 1 : 0), 0);
 W.leader = (map, S) => { let b = -1, bv = -1, tie = false; S.type.forEach((t, p) => { const v = (S.pts[p] + W.worth(map, S, p)) * 100 + W.count(S, p); if (v > bv) { bv = v; b = p; tie = false; } else if (v === bv) tie = true; }); return tie ? -1 : b; };
+// what an attack on a held region is worth before fortune has its say
+W.fight = (map, S, p, r, dn, land, sea) => { const fort = S.b[r] & 2 ? R.fort : 0, high = dn > 0 && map.regs[r].high ? R.high : 0, wall = Math.min(R.wall, fort + high), wet = dn > 0 && sea > land && !(S.type[p] === 4 && R.dry) && wall < R.wall ? 1 : 0; return { s: land + sea + (S.type[p] === 0 ? R.warrior : 0) - wet * R.landing, d: dn + wall, wall, high: high ? 1 : 0, wet }; };
+// each side draws 0, 1 or 2, though a region with nobody in it draws nothing. Out of 1.
+W.chance = (s, d, dn) => { let w = 0, n = 0; for (let a = 0; a <= R.luck; a++) for (let b = 0; b <= (dn > 0 ? R.luck : 0); b++) { n++; if (s + a > d + b) w++; } return w / n; };
 W.need = map => Math.ceil(map.R / 2);
 
 W.newState = (map, types, bots) => {
   const S = { t: 1, own: map.regs.map(() => -1), tr: map.regs.map(r => r.wild), b: map.regs.map(() => 0), w: map.regs.map(() => 0), cap: map.regs.map(() => -1), type: types.slice(), bot: bots.slice(), goods: types.map(() => R.start.slice()), pts: types.map(() => 0), miss: types.map(() => 0), pact: [], hold: null, over: null };
-  map.homes.forEach((h, p) => { S.own[h] = p; S.tr[h] = R.capital; S.cap[h] = p; }); return S;
+  map.homes.forEach((h, p) => { S.own[h] = p; S.tr[h] = R.capital + (R.troops[types[p]] || 0); S.cap[h] = p; const x = R.extra[types[p]]; if (x) for (let i = 0; i < 3; i++) S.goods[p][i] += x[i]; }); return S;
 };
 
 // orders: { mu: [region, n], sw: [[give, get, times]], o: [{k:'m',a,b,n} | {k:'town'|'fort'|'wonder', r}] }
 W.resolve = function (map, S0, orders) {
-  const S = JSON.parse(JSON.stringify(S0)), P = S.type.length, log = [], add = e => log.push(e), lead = W.leader(map, S), T = S.t; if (S.over) return { S, log };
+  const S = JSON.parse(JSON.stringify(S0)), P = S.type.length, log = [], seed = W.hash(JSON.stringify([map.key, S0.t, S0.tr, S0.goods, orders])), luck = (r, p) => W.hash(seed + '|' + r + '|' + p) % (R.luck + 1), add = e => log.push(e), lead = W.leader(map, S), T = S.t; if (S.over) return { S, log };
   const O = []; for (let p = 0; p < P; p++) { let o = orders[p]; if (!o) { S.miss[p]++; o = W.steward(map, S, p); add({ k: 'miss', p }); } else S.miss[p] = 0; O.push({ mu: o.mu || null, sw: (o.sw || []).slice(0, 8), o: (o.o || []).slice(0, R.orders) }); }
   // market, then muster, then building
   for (let p = 0; p < P; p++) { const g = S.goods[p], rate = S.type[p] === 3 ? 2 : R.bank; for (const [a, b, n0] of O[p].sw) { const n = Math.min(n0 | 0, Math.floor(g[a] / rate)); if (n > 0 && a !== b && a >= 0 && b >= 0 && a < 3 && b < 3) { g[a] -= n * rate; g[b] += n; } } }
@@ -55,9 +60,11 @@ W.resolve = function (map, S0, orders) {
   const own1 = S.own.slice(), fights = []; for (let r = 0; r < map.R; r++) {
     const inn = M.filter(m => m.b === r); if (!inn.length) continue; const d = S.own[r]; const side = {}; for (const m of inn) side[m.p] = (side[m.p] || 0) + m.n;
     if (d >= 0 && side[d]) { S.tr[r] += side[d]; delete side[d]; } const at = Object.keys(side).map(Number); if (!at.length) continue;
-    const def = S.tr[r] + (S.b[r] & 2 ? R.fort : 0), L = at.map(p => ({ p, n: side[p], s: side[p] + (S.type[p] === 0 && d >= 0 ? R.warrior : 0) + (S.type[p] === 4 && d >= 0 && inn.some(m => m.p === p && !map.regs[m.a].adj.includes(r)) ? R.sea : 0) })).sort((x, y) => y.s - x.s || x.p - y.p), top = L[0], tie = L.length > 1 && L[1].s === top.s, e = { k: 'battle', r, d, dn: S.tr[r], ds: def, at: L };
-    if (top.s > def && !tie) { const sec = Math.max(def, L.length > 1 ? L[1].s : 0); let left = Math.max(1, Math.min(top.n, top.s - sec)); if (d < 0 && S.type[top.p] === 5 && L.length === 1) left = Math.min(top.n, left + R.pio); own1[r] = top.p; S.tr[r] = left; e.win = top.p; e.left = left; if (d >= 0) { if (S.b[r] & 2) S.b[r] &= ~2; if (!(S.b[r] & 4)) S.w[r] = 0; } }
-    else { const hurt = Math.max(0, top.s - (S.b[r] & 2 ? R.fort : 0)); S.tr[r] = Math.max(d < 0 ? 1 : 0, S.tr[r] - hurt); e.win = d; e.left = S.tr[r]; if (tie && top.s > def) e.tie = 1; } fights.push(e);
+    const dn = S.tr[r], F = at.map(p => { const sum = f => inn.filter(m => m.p === p && map.regs[m.a].adj.includes(r) === f).reduce((q, m) => q + m.n, 0); return d < 0 ? { s: side[p], d: dn, wall: 0, high: 0, wet: 0 } : W.fight(map, S, p, r, dn, sum(true), sum(false)); });
+    const def = F[0].d, wall = F[0].wall, dl = d >= 0 && dn > 0 ? luck(r, 'd') : 0, L = at.map((p, i) => ({ p, n: side[p], s: F[i].s, l: d >= 0 ? luck(r, p) : 0, wet: F[i].wet })).sort((x, y) => y.s + y.l - x.s - x.l || y.s - x.s || x.p - y.p), top = L[0], tot = top.s + top.l, tie = L.length > 1 && L[1].s + L[1].l === tot, e = { k: 'battle', r, d, dn, ds: def, dl, high: F[0].high, at: L };
+    // fortune decides who wins, not how many come home: that goes by the numbers
+    if (tot > def + dl && !tie) { const sec = Math.max(def, ...L.slice(1).map(x => x.s)); let left = Math.max(1, Math.min(top.n, top.s - sec)); if (d < 0 && S.type[top.p] === 5 && L.length === 1) left = Math.min(top.n, left + R.pio); own1[r] = top.p; S.tr[r] = left; e.win = top.p; e.left = left; if (d >= 0) { if (S.b[r] & 2) S.b[r] &= ~2; if (!(S.b[r] & 4)) S.w[r] = 0; } }
+    else { const hurt = Math.max(0, Math.max(...L.map(x => x.s)) - wall); S.tr[r] = Math.max(Math.min(1, dn), dn - hurt); e.win = d; e.left = S.tr[r]; if (tie && tot > def + dl) e.tie = 1; } fights.push(e);
   }
   // small fights first, the big ones last
   fights.sort((x, y) => (x.d < 0 ? 0 : 1) - (y.d < 0 ? 0 : 1) || (S.cap[x.r] >= 0 ? 1 : 0) - (S.cap[y.r] >= 0 ? 1 : 0) || x.at[0].s + x.ds - y.at[0].s - y.ds || x.r - y.r).forEach(add); S.own = own1;
@@ -90,13 +97,13 @@ W.bot = function (map, S, p, seed, style = {}) {
   let mr = -1, mn = Math.min(R.muster, g[0]); const plan = k => { const L = []; for (const r of mine) { const t = thr(r), keep = Math.max(S.cap[r] >= 0 || S.b[r] & 1 ? 1 : 0, Math.min(tr[r] - 1, t - (S.b[r] & 2 ? 2 : 0) + (S.cap[r] >= 0 ? 0 : -1))); const free = Math.max(0, tr[r] - Math.max(0, keep));
     for (const b of W.links(map, S, p, r)) { const q = own[b]; if (q === p) { if (free > 1 && t === 0) { const tb = thr(b); if (tb > 0) L.push({ v: 1.2 + tb * .25 + rng.g() * wob * .3, k: 'm', a: r, b, n: free }); else if (!map.regs[r].adj.some(x => own[x] !== p)) L.push({ v: .8, k: 'm', a: r, b, n: free }); } continue; } if (o.some(x => x.k === 'm' && x.b === b)) continue;
       if (q < 0) { const n = Math.min(free, tr[b] + 1 + (ty === 5 ? 0 : 1)); if (n > tr[b]) L.push({ v: 6.4 - tr[b] * .5 + (g[map.regs[b].good] < 2 ? .8 : 0) + (last < 2 ? .8 : 0) + rng.g() * wob, k: 'm', a: r, b, n }); continue; }
-      if (pc && pc.with === q) continue; const def = tr[b] + (S.b[b] & 2 ? R.fort : 0), exp = def + Math.min(2, S.goods[q][0] * .35), al = Math.max(free, tr[r] - 1), s = al + (ty === 0 ? R.warrior : 0) + (ty === 4 && !map.regs[r].adj.includes(b) ? R.sea : 0); if (s > exp) L.push({ v: 4.6 + (style.war || 0) + (S.b[b] & 1 ? 1.6 : 0) + (S.cap[b] >= 0 ? 2.4 : 0) + (S.b[b] & 4 ? 4 : 0) + (q === lead ? 1 : 0) + Math.min(2, (s - exp) * .4) - (thr(r) > 3 ? .8 : 0) + rng.g() * wob, k: 'm', a: r, b, n: al }); } } return L; };
+      if (pc && pc.with === q) continue; const al = Math.max(free, tr[r] - 1), dry = map.regs[r].adj.includes(b), f = W.fight(map, S, p, b, tr[b], dry ? al : 0, dry ? 0 : al), exp = f.d + Math.min(2, S.goods[q][0] * .35), s = f.s, ch = W.chance(s, Math.round(exp), tr[b]); if (al > 0 && ch > (style.war > .8 ? .3 : .6)) L.push({ v: 4.6 + (style.war || 0) + (S.b[b] & 1 ? 1.6 : 0) + (S.cap[b] >= 0 ? 2.4 : 0) + (S.b[b] & 4 ? 4 : 0) + (q === lead ? 1 : 0) + Math.max(-1, Math.min(2, (s - exp) * .4)) - (1 - ch) * 3 - (thr(r) > 3 ? .8 : 0) + rng.g() * wob, k: 'm', a: r, b, n: al }); } } return L; };
   let bestM = null; for (const r of mine) { tr[r] += mn; const L = plan(); const v = Math.max(0, ...L.filter(x => x.a === r).map(x => x.v)) + (thr(r) > tr[r] - mn ? 3 + (S.cap[r] >= 0 ? 2 : 0) + (S.b[r] & 1 ? 1 : 0) + (S.w[r] ? 3 : 0) : 0) + (thr(r) ? .6 : 0) + rng.f() * .4; tr[r] -= mn; if (!bestM || v > bestM.v) bestM = { v, r }; }
   // spending on buildings comes before men if the building is better
   for (let k = 0; k < R.orders; k++) {
     const L = plan(); const tn = W.cost(ty, 'town'), ts = afford(tn); if (ts) for (const r of mine) if (!(S.b[r] & 1) && S.cap[r] < 0 && !built[r]) L.push({ v: 6 + (S.t < 9 ? 1.1 : 0) - thr(r) * .45 + tr[r] * .1 - ts.length * .7 + (style.build || 0) + rng.g() * wob * .6, k: 'town', r, c: tn, s: ts });
     const fc = W.cost(ty, 'fort'); if (g[1] >= 2) for (const r of mine) if (!(S.b[r] & 2) && !built['f' + r] && thr(r) > 1) L.push({ v: 2.2 + thr(r) * .3 + (S.cap[r] >= 0 ? 1.2 : 0) + (S.w[r] ? 2.6 : 0) + (S.b[r] & 1 ? .6 : 0) + rng.g() * wob * .5, k: 'fort', r, c: fc, s: [] });
-    const wc = W.cost(ty, 'wonder'), ws = afford(wc); if (ws && !done) { const c = hasW !== undefined ? [hasW] : mine.filter(r => S.b[r] & 1 || S.cap[r] >= 0); for (const r of c) if (!built['w' + r]) { const st = S.w[r], tl = R.turns - S.t; if (tl + 1 < stg - st) continue; L.push({ v: 4.6 + st * 1.4 + (S.t > 2 ? 1 : 0) - thr(r) * .25 - ws.length * .8 + (style.build || 0) + rng.g() * wob * .5, k: 'wonder', r, c: wc, s: ws }); } }
+    const wc = W.cost(ty, 'wonder'), ws = afford(wc); if (ws && !done) { const c = hasW !== undefined ? [hasW] : mine.filter(r => S.b[r] & 1 || S.cap[r] >= 0); for (const r of c) if (!built['w' + r]) { const st = S.w[r], tl = R.turns - S.t; if (tl + 1 < stg - st) continue; L.push({ v: 4.6 + st * 1.4 + (S.t > 2 ? 1 : -4) - thr(r) * .25 - ws.length * .8 + (style.build || 0) + rng.g() * wob * .5, k: 'wonder', r, c: wc, s: ws }); } }
     if (!L.length) break; L.sort((a, b) => b.v - a.v); const x = L[0]; if (x.v < 1) break;
     if (x.k === 'm') { // marching out may lean on the new recruits
       tr[x.a] -= x.n; o.push({ k: 'm', a: x.a, b: x.b, n: x.n }); } else { take(x.c, x.s); if (x.k === 'town') built[x.r] = 1; if (x.k === 'fort') built['f' + x.r] = 1; if (x.k === 'wonder') { built['w' + x.r] = 1; hasW = x.r; } o.push({ k: x.k, r: x.r }); }

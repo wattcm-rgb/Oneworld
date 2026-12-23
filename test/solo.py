@@ -8,7 +8,7 @@ with sync_playwright() as p:
     g.wait_for_timeout(400);g.evaluate("A.act.shut()");shot(g,'s5',40)
     J="()=>A.S.own.findIndex((o,r)=>o===A.me)"
     r=g.evaluate(J);g.evaluate('r=>A.choose(r)',r);shot(g,'s6',30)
-    g.click('[data-a=muster]');g.click('[data-a=domarch]');shot(g,'s7',30);g.click('.chip >> nth=0');shot(g,'s8',30);g.click('[data-a=march]');shot(g,'s9',30)
+    g.click('[data-a=muster]');g.click('[data-a=mqadd]');g.click('[data-a=domarch]');shot(g,'s7',30);g.click('.chip >> nth=0');shot(g,'s8',30);g.click('[data-a=march]');shot(g,'s9',30)
     g.click('[data-a=trade]');g.wait_for_timeout(400);g.screenshot(path='/tmp/t1.png');g.click('#close');g.click('[data-a=realms]');g.wait_for_timeout(400);g.screenshot(path='/tmp/t2.png');g.click('ul.ls button >> nth=1');g.wait_for_timeout(600);g.screenshot(path='/tmp/t3.png');g.click('#close')
     g.click('#seal');g.wait_for_timeout(2500);k=0
     print('rep',g.evaluate("[!!A.rep,A.S.t]"))

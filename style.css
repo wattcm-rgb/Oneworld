@@ -84,3 +84,4 @@ ul.ev{list-style:none;margin:0;padding:0}ul.ev li{display:grid;grid-template-col
 .key{display:flex;flex-wrap:wrap;gap:0 9px;margin-top:3px}.key button{min-height:32px;display:flex;align-items:center}
 .dot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:7px;vertical-align:-1.5px;border:1px solid #0003}
 .rep .vs .pl{font-size:16px;line-height:24px;border-radius:13px;padding:1px 11px}ul.ls small .pl{font-size:13.5px;line-height:18px;box-shadow:none;margin-right:3px}.card .pl{box-shadow:none}
+.stp{width:46px;height:46px;flex:none;border-radius:5px;background:var(--tint);color:var(--ink);font-size:24px;line-height:1}

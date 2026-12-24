@@ -50,7 +50,7 @@ with sync_playwright() as p:
                 for g in P[:2]:g.evaluate("()=>{A.J.at-=700e3}")  # pretend ten minutes have gone by
             if t==3: # Tom's phone dies mid game and he comes back on another with his PIN
                 until(P[0],"A.S.t==4",25,'t3');P[1].context.close();n=phone(b,name='Tom2',url=URL+'#'+code)
-                grow(n);until(n,"A.scr=='play'&&!!A.S",40,'spectate');assert n.evaluate('A.me')==-1;drain(n);n.click('[data-a=again]');n.click('text=/Tom/');n.fill('#pn','0000');n.click('#pf .btn');n.wait_for_timeout(200);assert n.evaluate('A.me')==-1;n.fill('#pn','2222');n.click('#pf .btn');until(n,"A.me==1",10,'claim');until(n,"A.scr=='play'",5,'back in play');P[1]=n;print('Tom is back on a new phone')
+                grow(n);until(n,"A.scr=='play'&&!!A.S",40,'spectate');assert n.evaluate('A.me')==-1;drain(n);n.click('[data-a=again]');n.click('text=/Tom/ >> visible=true');n.fill('#pn','0000');n.click('#pf .btn');n.wait_for_timeout(200);assert n.evaluate('A.me')==-1;n.fill('#pn','2222');n.click('#pf .btn');until(n,"A.me==1",10,'claim');until(n,"A.scr=='play'",5,'back in play');P[1]=n;print('Tom is back on a new phone')
             for i in range(4):until(P[i],f"A.S.t=={t+1}",25,f'resolve {t} phone {i}')
             s={g.evaluate("JSON.stringify(A.S)") for g in P};assert len(s)==1,'phones disagree'
             if t==4:

@@ -8,8 +8,8 @@ Play: https://wattcm-rgb.github.io/Oneworld/
 
 1. **Make a game.** Type the name of your party, family or house. The same word always grows the same planet.
 2. **Send the link** to everyone else. Each person founds a realm and picks a PIN, so they can carry on from another phone.
-3. **Every turn is secret and simultaneous.** You buy troops and give up to three orders: march, build a town, a fort or a wonder. Seal them. When everybody has sealed, or time runs out, all the orders happen at once and every phone plays the same replay.
-4. **Points are scored after turns 4, 8 and 12.** Most points wins. Holding half the planet for two turns running wins at once.
+3. **Every turn is secret and simultaneous.** You buy troops and give up to three orders: march, build a town, a fort or a wonder. A fourth order costs 5 goods. Seal them. When everybody has sealed, or time runs out, all the orders happen at once and every phone plays the same replay.
+4. **Points are scored after turns 4, 8 and 12, and the last count is worth double.** Whoever is alone in last place gets 2 free goods a turn. Most points wins. Before turn 1 the computer plays the planet out hundreds of times, picks fair places to start, and gives extra troops, goods or land to anybody still badly placed. Holding half the planet for two turns running wins at once.
 
 The bigger force usually wins, but each side draws a fortune of 0, 1 or 2, so there are upsets. High ground helps the defender, and landing from the sea weakens the attacker. A tie goes to the defender.
 
